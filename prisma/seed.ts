@@ -51,7 +51,7 @@ async function main() {
       id: "default",
       name: "Mudeco Palets",
       slogan: "Muebles a la medida",
-      taxId: process.env.COMPANY_TAX_ID || "130000000",
+      taxId: process.env.COMPANY_TAX_ID || "133-47219-8",
       address: "Prolongación Avenida 27 de Febrero, Región Ozama, Santo Domingo Oeste, República Dominicana",
       phone: "+1 (809) 704-7519",
       email: "mudecopalets@gmail.com",
