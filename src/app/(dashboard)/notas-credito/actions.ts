@@ -143,11 +143,52 @@ export async function createCreditNote(fd: FormData) {
       },
     });
 
+    // Limitar la reposición de stock a lo que realmente fue descontado en SALE menos lo ya devuelto
+    const [saleMovements, priorCreditMovements] = await Promise.all([
+      tx.stockMovement.findMany({
+        where: { refType: "Invoice", refId: invoiceId, reason: "SALE" },
+      }),
+      tx.creditNote.findMany({
+        where: { invoiceId, id: { not: note.id } },
+        include: { items: true },
+      }),
+    ]);
+
+    const remainingRestorable = new Map<string, number>();
+    if (saleMovements.length > 0) {
+      for (const m of saleMovements) {
+        remainingRestorable.set(
+          m.productId,
+          (remainingRestorable.get(m.productId) || 0) + Math.abs(m.qty),
+        );
+      }
+      for (const cn of priorCreditMovements) {
+        for (const it of cn.items) {
+          if (!it.productId) continue;
+          const prev = remainingRestorable.get(it.productId) || 0;
+          remainingRestorable.set(it.productId, Math.max(0, prev - it.quantity));
+        }
+      }
+    } else if (invoice.source !== "WEB") {
+      // Facturas legacy no-WEB sin movimientos SALE explícitos
+      for (const line of lines) {
+        if (!line.productId) continue;
+        remainingRestorable.set(
+          line.productId,
+          (remainingRestorable.get(line.productId) || 0) + line.quantity,
+        );
+      }
+    }
+
     for (const line of lines) {
       if (!line.productId) continue;
+      const maxRestore = remainingRestorable.get(line.productId) || 0;
+      const qtyToRestore = Math.min(line.quantity, maxRestore);
+      if (qtyToRestore <= 0) continue;
+      remainingRestorable.set(line.productId, maxRestore - qtyToRestore);
       await applyStockChange({
         productId: line.productId,
-        qtyDelta: line.quantity,
+        qtyDelta: qtyToRestore,
         reason: "CREDIT_NOTE",
         refType: "CreditNote",
         refId: note.id,

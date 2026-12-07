@@ -9,6 +9,7 @@ import { getVerifiedApiSession } from "@/lib/session";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { siteUrl } from "@/lib/store-info";
 import { redirect } from "next/navigation";
+import { restoreInvoiceNetStock } from "@/lib/stock";
 
 import { checkDualRateLimit } from "@/lib/rate-limit";
 
@@ -119,6 +120,7 @@ export async function retryStripeCheckoutAction(formData: FormData) {
   if (
     !order ||
     order.status !== "AWAITING_PAYMENT" ||
+    order.paymentMode !== "ONLINE" ||
     !session?.user?.email ||
     order.customerEmail.toLowerCase() !== session.user.email.toLowerCase()
   ) {
@@ -198,15 +200,38 @@ export async function cancelPendingWebOrderAction(formData: FormData) {
   }
 
   await prisma.$transaction(async (tx) => {
-    await tx.webOrder.update({
-      where: { id: order.id },
+    const claimed = await tx.webOrder.updateMany({
+      where: { id: order.id, status: "AWAITING_PAYMENT" },
       data: { status: "CANCELLED" },
     });
+    if (claimed.count === 0) return;
+
     if (order.invoiceId) {
-      await tx.invoice.updateMany({
-        where: { id: order.invoiceId, status: "DRAFT" },
-        data: { status: "VOIDED" },
+      const inv = await tx.invoice.findUnique({
+        where: { id: order.invoiceId },
+        include: { items: true, payments: true },
       });
+      if (inv && inv.payments.length === 0) {
+        if (inv.status === "DRAFT") {
+          await tx.invoice.updateMany({
+            where: { id: inv.id, status: "DRAFT" },
+            data: { status: "VOIDED" },
+          });
+        } else if (inv.status === "ISSUED") {
+          const voidClaim = await tx.invoice.updateMany({
+            where: { id: inv.id, status: "ISSUED" },
+            data: { status: "VOIDED" },
+          });
+          if (voidClaim.count > 0) {
+            await restoreInvoiceNetStock(
+              inv.id,
+              inv.items,
+              { refType: "Invoice", refId: inv.id },
+              { tx },
+            );
+          }
+        }
+      }
     }
   });
 

@@ -164,7 +164,8 @@ export function OrderTimelineTracker({
             type="button"
             onClick={handlePrint}
             title="Imprimir resumen del pedido"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition shadow-2xs cursor-pointer active:scale-95"
+            aria-label="Imprimir resumen del pedido"
+            className="inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition shadow-2xs cursor-pointer active:scale-95"
           >
             <Printer className="h-3.5 w-3.5 text-slate-500" />
             <span className="hidden sm:inline">Imprimir</span>
@@ -174,7 +175,8 @@ export function OrderTimelineTracker({
             type="button"
             onClick={handleShare}
             title="Compartir o copiar enlace del pedido"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition shadow-2xs cursor-pointer active:scale-95"
+            aria-label="Compartir o copiar enlace del pedido"
+            className="inline-flex min-h-11 sm:min-h-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition shadow-2xs cursor-pointer active:scale-95"
           >
             {copiedLink ? (
               <>
@@ -191,17 +193,29 @@ export function OrderTimelineTracker({
         </div>
       </div>
 
-      {/* Barra de progreso conectora y pasos interactivos */}
-      <div className="relative mt-8">
-        {/* Línea de fondo inactiva */}
-        <div className="absolute top-5 left-6 right-6 h-2 -translate-y-1/2 rounded-full bg-slate-100 sm:left-12 sm:right-12" />
+      {/* Barra de progreso lineal en móvil (evita cruzar el grid 2x2) */}
+      <div className="mt-6 sm:hidden">
+        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+          <motion.div
+            initial={{ width: "0%" }}
+            animate={{ width: `${progressPercent}%` }}
+            transition={{ duration: 1.2, delay: 0.35, ease: "easeOut" }}
+            className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500"
+          />
+        </div>
+      </div>
 
-        {/* Línea animada de progreso activo */}
+      {/* Barra de progreso conectora y pasos interactivos */}
+      <div className="relative mt-5 sm:mt-8">
+        {/* Línea de fondo inactiva (solo desktop/tablet horizontal) */}
+        <div className="hidden sm:block absolute top-5 left-12 right-12 h-2 -translate-y-1/2 rounded-full bg-slate-100" />
+
+        {/* Línea animada de progreso activo (solo desktop/tablet horizontal) */}
         <motion.div
           initial={{ width: "0%" }}
           animate={{ width: `${progressPercent}%` }}
           transition={{ duration: 1.2, delay: 0.35, ease: "easeOut" }}
-          className="absolute top-5 left-6 h-2 -translate-y-1/2 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 shadow-[0_0_12px_rgba(16,185,129,0.4)] sm:left-12"
+          className="hidden sm:block absolute top-5 left-12 h-2 -translate-y-1/2 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 shadow-[0_0_12px_rgba(16,185,129,0.4)]"
         />
 
         {/* Los 4 pasos */}

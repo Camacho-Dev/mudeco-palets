@@ -203,11 +203,13 @@ export async function generateAndPrint(fd: FormData): Promise<string> {
     applyTax,
   });
   await assertStockAvailable(lines);
-  await assertCreditAllows(customerId, totals.total);
   const paymentMethod = String(fd.get("paymentMethod") || "").trim();
   const validPaymentMethod = ["CASH", "CARD", "TRANSFER"].includes(paymentMethod)
     ? paymentMethod
     : null;
+  if (!validPaymentMethod) {
+    await assertCreditAllows(customerId, totals.total);
+  }
 
   const number = await nextInvoiceNumber();
 
@@ -294,6 +296,14 @@ export async function updateInvoice(id: string, fd: FormData) {
     await assertCreditAllows(customerId, totals.total);
   }
   await prisma.$transaction(async (tx) => {
+    const claim = await tx.invoice.updateMany({
+      where: { id, status: "DRAFT" },
+      data: { status: issued ? "ISSUED" : "DRAFT" },
+    });
+    if (claim.count === 0) {
+      throw new Error("Solo se pueden editar borradores");
+    }
+
     const ncf = await resolveNcf(fd, issued, customerId, tx);
     await tx.invoiceItem.deleteMany({ where: { invoiceId: id } });
     await tx.invoice.update({
@@ -404,19 +414,21 @@ export async function voidInvoice(id: string) {
   }
   const paid = inv.payments.reduce((s, p) => s + p.amount, 0);
   await prisma.$transaction(async (tx) => {
-    if (["ISSUED", "PARTIAL", "PAID"].includes(inv.status)) {
-      await restoreInvoiceNetStock(
-        id,
-        inv.items,
-        { refType: "Invoice", refId: id },
-        { tx },
-      );
-    }
-    await tx.payment.deleteMany({ where: { invoiceId: id } });
-    await tx.invoice.update({
-      where: { id },
+    const claim = await tx.invoice.updateMany({
+      where: { id, status: { in: ["ISSUED", "PARTIAL", "PAID"] } },
       data: { status: "VOIDED" },
     });
+    if (claim.count === 0) {
+      throw new Error("Esta factura ya fue anulada o no es anulable");
+    }
+
+    await restoreInvoiceNetStock(
+      id,
+      inv.items,
+      { refType: "Invoice", refId: id },
+      { tx },
+    );
+    await tx.payment.deleteMany({ where: { invoiceId: id } });
     await tx.webOrder.updateMany({
       where: { invoiceId: id },
       data: { status: "CANCELLED" },

@@ -69,7 +69,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-desc"
-        className="w-full max-w-md rounded-2xl border border-brand-gold/30 bg-brand-cream p-6 shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-brand-gold/30 bg-brand-cream p-6 shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">

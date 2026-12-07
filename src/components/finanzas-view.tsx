@@ -197,7 +197,7 @@ export function FinanzasView({ data }: { data: BusinessAnalytics }) {
       <FadeIn delay={0.3} className="mt-8">
         <div className="card p-5">
           <h2 className="font-display mb-3 text-lg">Aging cuentas por cobrar</h2>
-          <div className="grid gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               { label: "0–30 días", value: data.aging.d0_30 },
               { label: "31–60 días", value: data.aging.d31_60 },

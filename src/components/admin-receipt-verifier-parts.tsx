@@ -174,10 +174,10 @@ export function ReceiptImageModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative flex flex-col max-h-[92vh] max-w-4xl w-full overflow-hidden rounded-2xl bg-stone-950 p-4 shadow-2xl border border-stone-700"
+        className="relative flex flex-col max-h-[92dvh] max-w-4xl w-full overflow-hidden rounded-2xl bg-stone-950 p-4 shadow-2xl border border-stone-700"
       >
         {/* Barra de herramientas superior */}
-        <div className="flex items-center justify-between border-b border-stone-800 pb-3 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-3 text-white">
           <div className="min-w-0 pr-4">
             <p className="truncate text-sm font-bold">{receipt.name}</p>
             <p className="text-xs text-stone-400">
@@ -236,7 +236,7 @@ export function ReceiptImageModal({
         </div>
 
         {/* Lienzo de imagen con zoom y rotación */}
-        <div className="relative mt-3 flex-1 overflow-auto rounded-lg bg-stone-900 flex items-center justify-center p-4 min-h-[400px]">
+        <div className="relative mt-3 flex-1 overflow-auto rounded-lg bg-stone-900 flex items-center justify-center p-4 min-h-[240px] sm:min-h-[380px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={receipt.url}
@@ -280,7 +280,7 @@ export function RejectReceiptModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-stone-200"
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-stone-200"
       >
         <div className="flex items-center justify-between border-b border-stone-200 pb-3">
           <div className="flex items-center gap-2 text-rose-700">

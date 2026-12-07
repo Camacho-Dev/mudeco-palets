@@ -14,7 +14,7 @@ import { siteUrl } from "@/lib/store-info";
 import "@/components/store/store.css";
 
 // Revalidación dinámica instantánea de la tienda
-export const viewport: Viewport = { themeColor: "#0f0f0f" };
+export const viewport: Viewport = { themeColor: "#0f0f0f", viewportFit: "cover" };
 
 
 const storeDisplay = Cormorant_Garamond({
@@ -96,7 +96,7 @@ export default async function StoreLayout({
       <StoreConfigProvider config={company.madeToOrder} phone={company.phone}>
       <CartProvider>
         <div
-          className={`${storeDisplay.variable} ${storeBody.variable} store-shell flex min-h-screen flex-col`}
+          className={`${storeDisplay.variable} ${storeBody.variable} store-shell flex min-h-dvh flex-col`}
         >
           <script
             type="application/ld+json"

@@ -84,8 +84,16 @@ export async function completeWorkOrder(id: string) {
     totalMaterialCost += (mat.cost || 0) * totalRequired;
   }
 
-  // 2. Descontar materiales y sumar mueble terminado en transacción atómica
+  // 2. Descontar materiales y sumar mueble terminado en transacción atómica con claim de estado
   await prisma.$transaction(async (tx) => {
+    const claim = await tx.workOrder.updateMany({
+      where: { id, status: "PENDING" },
+      data: { status: "DONE", completedAt: new Date() },
+    });
+    if (claim.count === 0) {
+      throw new Error("Esta orden de fabricación ya fue completada o cancelada");
+    }
+
     for (const item of wo.items) {
       await applyStockChange({
         productId: item.productId,
@@ -118,11 +126,6 @@ export async function completeWorkOrder(id: string) {
         data: { cost: unitManufacturedCost },
       });
     }
-
-    await tx.workOrder.update({
-      where: { id },
-      data: { status: "DONE", completedAt: new Date() },
-    });
   });
 
   await writeAudit({

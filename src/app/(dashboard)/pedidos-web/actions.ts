@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireSession } from "@/lib/session";
+import { requireAdmin, requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { writeAudit } from "@/lib/audit";
 import { nextInvoiceNumber } from "@/lib/invoice-number";
@@ -45,51 +45,57 @@ export async function updateWebOrderStatus(id: string, fd: FormData) {
 
   // Si se marca como PAID y tiene factura abierta o en borrador, registrar el cobro y sincronizar factura en transacción atómica
   const order = await prisma.$transaction(async (tx) => {
-    if (status === "PAID" && existing.invoice) {
-      const inv = existing.invoice;
-      let allocatedNcf = inv.ncf;
-      if (inv.status === "DRAFT") {
-        await deductStock(
-          inv.items.map((l) => ({ productId: l.productId, quantity: l.quantity })),
-          { refType: "Invoice", refId: inv.id },
-          { allowBackorder: true, tx },
-        );
-        if (!allocatedNcf || allocatedNcf.startsWith("PENDING:")) {
-          allocatedNcf = await allocateNcf("B02", tx).catch(() => null);
-        }
-        await tx.invoice.update({
-          where: { id: inv.id },
-          data: {
-            status: "ISSUED",
-            issueDate: new Date(),
-            ...(allocatedNcf ? { ncf: allocatedNcf } : {}),
-          },
+    if (status === "PAID" && existing.invoiceId) {
+      const inv = await tx.invoice.findUnique({
+        where: { id: existing.invoiceId },
+        include: { items: true },
+      });
+      if (inv) {
+        const draftClaim = await tx.invoice.updateMany({
+          where: { id: inv.id, status: "DRAFT" },
+          data: { status: "ISSUED", issueDate: new Date() },
         });
-      }
-      if (["DRAFT", "ISSUED", "PARTIAL"].includes(inv.status)) {
-        const [currentPayments, currentCredits] = await Promise.all([
-          tx.payment.findMany({ where: { invoiceId: inv.id } }),
-          tx.creditNote.findMany({ where: { invoiceId: inv.id } }),
-        ]);
-        const balance = calcInvoiceBalance(
-          inv.total,
-          currentPayments,
-          currentCredits,
-        );
-        if (balance > 0.001) {
-          await tx.payment.create({
-            data: {
-              invoiceId: inv.id,
-              amount: balance,
-              method: existing.paymentMode === "ONLINE" ? "CARD" : "TRANSFER",
-              notes: `Pago confirmado desde Pedido Web ${existing.number}`,
-            },
+        if (draftClaim.count > 0) {
+          await deductStock(
+            inv.items.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+            { refType: "Invoice", refId: inv.id },
+            { allowBackorder: true, tx },
+          );
+          if (!inv.ncf || inv.ncf.startsWith("PENDING:")) {
+            const allocatedNcf = await allocateNcf("B02", tx).catch(() => null);
+            if (allocatedNcf) {
+              await tx.invoice.update({
+                where: { id: inv.id },
+                data: { ncf: allocatedNcf },
+              });
+            }
+          }
+        }
+        if (["DRAFT", "ISSUED", "PARTIAL"].includes(inv.status)) {
+          const [currentPayments, currentCredits] = await Promise.all([
+            tx.payment.findMany({ where: { invoiceId: inv.id } }),
+            tx.creditNote.findMany({ where: { invoiceId: inv.id } }),
+          ]);
+          const balance = calcInvoiceBalance(
+            inv.total,
+            currentPayments,
+            currentCredits,
+          );
+          if (balance > 0.001) {
+            await tx.payment.create({
+              data: {
+                invoiceId: inv.id,
+                amount: balance,
+                method: existing.paymentMode === "ONLINE" ? "CARD" : "TRANSFER",
+                notes: `Pago confirmado desde Pedido Web ${existing.number}`,
+              },
+            });
+          }
+          await tx.invoice.update({
+            where: { id: inv.id },
+            data: { status: "PAID" },
           });
         }
-        await tx.invoice.update({
-          where: { id: inv.id },
-          data: { status: "PAID" },
-        });
       }
     }
 
@@ -257,45 +263,70 @@ export async function markWebOrderDone(id: string) {
   });
   if (!existing) throw new Error("Pedido no encontrado");
 
-  if (existing.invoice) {
-    const inv = existing.invoice;
-    if (inv.status === "DRAFT") {
-      await deductStock(
-        inv.items.map((l) => ({ productId: l.productId, quantity: l.quantity })),
-        { refType: "Invoice", refId: inv.id },
-        { allowBackorder: true },
-      );
-      await prisma.invoice.update({
-        where: { id: inv.id },
-        data: { status: "ISSUED", issueDate: new Date() },
+  const order = await prisma.$transaction(async (tx) => {
+    if (existing.invoiceId) {
+      const inv = await tx.invoice.findUnique({
+        where: { id: existing.invoiceId },
+        include: { items: true },
       });
-    }
-    if (["DRAFT", "ISSUED", "PARTIAL"].includes(inv.status)) {
-      const balance = calcInvoiceBalance(
-        inv.total,
-        inv.payments,
-        inv.creditNotes,
-      );
-      if (balance > 0.001) {
-        await prisma.payment.create({
-          data: {
-            invoiceId: inv.id,
-            amount: balance,
-            method: existing.paymentMode === "ONLINE" ? "CARD" : existing.paymentMode === "LOCAL" ? "CASH" : "TRANSFER",
-            notes: `Cobro completado al marcar atendido el Pedido Web ${existing.number}`,
-          },
+      if (inv) {
+        const draftClaim = await tx.invoice.updateMany({
+          where: { id: inv.id, status: "DRAFT" },
+          data: { status: "ISSUED", issueDate: new Date() },
         });
+        if (draftClaim.count > 0) {
+          await deductStock(
+            inv.items.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+            { refType: "Invoice", refId: inv.id },
+            { allowBackorder: true, tx },
+          );
+          if (!inv.ncf || inv.ncf.startsWith("PENDING:")) {
+            const allocatedNcf = await allocateNcf("B02", tx).catch(() => null);
+            if (allocatedNcf) {
+              await tx.invoice.update({
+                where: { id: inv.id },
+                data: { ncf: allocatedNcf },
+              });
+            }
+          }
+        }
+        if (["DRAFT", "ISSUED", "PARTIAL"].includes(inv.status)) {
+          const [currentPayments, currentCredits] = await Promise.all([
+            tx.payment.findMany({ where: { invoiceId: inv.id } }),
+            tx.creditNote.findMany({ where: { invoiceId: inv.id } }),
+          ]);
+          const balance = calcInvoiceBalance(
+            inv.total,
+            currentPayments,
+            currentCredits,
+          );
+          if (balance > 0.001) {
+            await tx.payment.create({
+              data: {
+                invoiceId: inv.id,
+                amount: balance,
+                method:
+                  existing.paymentMode === "ONLINE"
+                    ? "CARD"
+                    : existing.paymentMode === "LOCAL"
+                      ? "CASH"
+                      : "TRANSFER",
+                notes: `Cobro completado al marcar atendido el Pedido Web ${existing.number}`,
+              },
+            });
+          }
+          await tx.invoice.update({
+            where: { id: inv.id },
+            data: { status: "PAID" },
+          });
+        }
       }
-      await prisma.invoice.update({
-        where: { id: inv.id },
-        data: { status: "PAID" },
-      });
     }
-  }
 
-  const order = await prisma.webOrder.update({
-    where: { id },
-    data: { status: "DONE" },
+    return tx.webOrder.update({
+      where: { id },
+      data: { status: "DONE" },
+    });
   });
   await writeAudit({
     action: "WEB_ORDER_STATUS",
@@ -330,7 +361,7 @@ export async function approveReceiptPaymentAction(
     balanceCondition?: string;
   },
 ): Promise<{ success: boolean; message: string; error?: string }> {
-  const session = await requireSession();
+  const session = await requireAdmin();
   const existing = await prisma.webOrder.findUnique({
     where: { id },
     include: {
@@ -343,174 +374,234 @@ export async function approveReceiptPaymentAction(
   if (!existing) {
     return { success: false, message: "", error: "Pedido no encontrado" };
   }
+  if (existing.status === "PAID" || existing.status === "CANCELLED") {
+    return {
+      success: false,
+      message: "",
+      error: "Este pedido ya fue procesado o cancelado.",
+    };
+  }
 
-  // 1. Asegurar factura vinculada
-  let invoice = existing.invoice;
-  if (!invoice) {
-    let customerId = existing.customerId;
-    if (!customerId) {
-      const customer = await prisma.customer.create({
-        data: {
-          name: existing.customerName,
-          email: existing.customerEmail,
-          phone: existing.customerPhone,
-          taxId: existing.customerTaxId,
-          address: existing.customerAddress,
+  const preNumber = existing.invoice ? null : await nextInvoiceNumber();
+
+  const txResult = await prisma.$transaction(async (tx) => {
+    // Re-leer dentro de la transacción para evitar doble cobro por doble clic
+    const currentOrder = await tx.webOrder.findUnique({
+      where: { id },
+      include: {
+        invoice: {
+          include: { items: true, payments: true, creditNotes: true },
         },
-      });
-      customerId = customer.id;
+        items: { include: { product: true } },
+      },
+    });
+    if (!currentOrder || currentOrder.status === "PAID" || currentOrder.status === "CANCELLED") {
+      return { alreadyProcessed: true as const };
     }
 
-    const number = await nextInvoiceNumber();
-    const itemsData =
-      existing.items.length > 0
-        ? existing.items.map((i) => ({
-            productId: i.productId,
-            description:
-              i.description || i.product?.name || "Artículo de catálogo web",
-            quantity: i.quantity,
-            unitPrice: i.unitPrice,
-            taxRate: i.taxRate ?? 0.18,
-            lineTotal: Math.round(i.quantity * i.unitPrice * 100) / 100,
-          }))
-        : [
-            {
-              productId: null,
-              description: `Servicio / Pedido web ${existing.number}`,
-              quantity: 1,
-              unitPrice:
-                existing.subtotal > 0
-                  ? existing.subtotal
-                  : +(existing.total / 1.18).toFixed(2),
-              taxRate: 0.18,
-              lineTotal:
-                existing.subtotal > 0
-                  ? existing.subtotal
-                  : +(existing.total / 1.18).toFixed(2),
-            },
-          ];
+    // 1. Asegurar factura vinculada
+    let invoice = currentOrder.invoice;
+    if (!invoice) {
+      let customerId = currentOrder.customerId;
+      if (!customerId) {
+        const customer = await tx.customer.create({
+          data: {
+            name: currentOrder.customerName,
+            email: currentOrder.customerEmail,
+            phone: currentOrder.customerPhone,
+            taxId: currentOrder.customerTaxId,
+            address: currentOrder.customerAddress,
+          },
+        });
+        customerId = customer.id;
+      }
 
-    const totals = calcInvoiceTotals(itemsData, { applyTax: true });
-    invoice = await prisma.invoice.create({
-      data: {
-        number,
-        status: "DRAFT",
-        source: "WEB",
-        customerId,
-        userId: session.user.id,
-        notes: `Generada tras verificación de comprobante en pedido web ${existing.number}`,
-        subtotal: totals.subtotal,
-        tax: totals.tax,
-        total: totals.total,
-        items: { create: itemsData },
-      },
-      include: { items: true, payments: true, creditNotes: true },
-    });
+      const itemsData =
+        currentOrder.items.length > 0
+          ? currentOrder.items.map((i) => ({
+              productId: i.productId,
+              description:
+                i.description || i.product?.name || "Artículo de catálogo web",
+              quantity: i.quantity,
+              unitPrice: i.unitPrice,
+              taxRate: i.taxRate ?? 0.18,
+              lineTotal: Math.round(i.quantity * i.unitPrice * 100) / 100,
+            }))
+          : [
+              {
+                productId: null,
+                description: `Servicio / Pedido web ${currentOrder.number}`,
+                quantity: 1,
+                unitPrice:
+                  currentOrder.subtotal > 0
+                    ? currentOrder.subtotal
+                    : +(currentOrder.total / 1.18).toFixed(2),
+                taxRate: 0.18,
+                lineTotal:
+                  currentOrder.subtotal > 0
+                    ? currentOrder.subtotal
+                    : +(currentOrder.total / 1.18).toFixed(2),
+              },
+            ];
 
-    await prisma.webOrder.update({
-      where: { id },
-      data: { invoiceId: invoice.id, customerId },
-    });
-  }
+      const totals = calcInvoiceTotals(itemsData, { applyTax: true });
+      invoice = await tx.invoice.create({
+        data: {
+          number: preNumber!,
+          status: "DRAFT",
+          source: "WEB",
+          customerId,
+          userId: session.user.id,
+          notes: `Generada tras verificación de comprobante en pedido web ${currentOrder.number}`,
+          subtotal: totals.subtotal,
+          tax: totals.tax,
+          total: totals.total,
+          items: { create: itemsData },
+        },
+        include: { items: true, payments: true, creditNotes: true },
+      });
 
-  // 2. Si la factura estaba en borrador (DRAFT), emitirla y descontar stock
-  if (invoice.status === "DRAFT") {
-    await deductStock(
-      invoice.items.map((l) => ({ productId: l.productId, quantity: l.quantity })),
-      { refType: "Invoice", refId: invoice.id },
-      { allowBackorder: true },
-    );
-    await prisma.invoice.update({
-      where: { id: invoice.id },
+      await tx.webOrder.update({
+        where: { id },
+        data: { invoiceId: invoice.id, customerId },
+      });
+    }
+
+    // 2. Si la factura estaba en borrador (DRAFT), reclamarla atómicamente, emitir NCF y descontar stock
+    const draftClaim = await tx.invoice.updateMany({
+      where: { id: invoice.id, status: "DRAFT" },
       data: { status: "ISSUED", issueDate: new Date() },
     });
-  }
+    if (draftClaim.count > 0) {
+      await deductStock(
+        invoice.items.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+        { refType: "Invoice", refId: invoice.id },
+        { allowBackorder: true, tx },
+      );
+      if (!invoice.ncf || invoice.ncf.startsWith("PENDING:")) {
+        const allocatedNcf = await allocateNcf("B02", tx).catch(() => null);
+        if (allocatedNcf) {
+          await tx.invoice.update({
+            where: { id: invoice.id },
+            data: { ncf: allocatedNcf },
+          });
+        }
+      }
+    }
 
-  // 3. Registrar el pago oficial en la factura (completo o abono parcial)
-  const currentBalance = calcInvoiceBalance(
-    invoice.total,
-    invoice.payments,
-    invoice.creditNotes,
-  );
+    // 3. Calcular balance vivo dentro de tx y registrar pago (completo o abono parcial)
+    const [livePayments, liveCredits] = await Promise.all([
+      tx.payment.findMany({ where: { invoiceId: invoice.id } }),
+      tx.creditNote.findMany({ where: { invoiceId: invoice.id } }),
+    ]);
+    const currentBalance = calcInvoiceBalance(
+      invoice.total,
+      livePayments,
+      liveCredits,
+    );
 
-  const isPartial = Boolean(
-    data?.isPartial &&
-      data.partialAmount &&
-      data.partialAmount > 0 &&
-      data.partialAmount < currentBalance - 0.01,
-  );
+    const isPartial = Boolean(
+      data?.isPartial &&
+        data.partialAmount &&
+        data.partialAmount > 0 &&
+        data.partialAmount < currentBalance - 0.01,
+    );
 
-  const paymentAmount = isPartial
-    ? Math.round(data!.partialAmount! * 100) / 100
-    : currentBalance;
+    const paymentAmount = isPartial
+      ? Math.round(data!.partialAmount! * 100) / 100
+      : currentBalance;
 
-  const remainingBalance = Math.max(
-    0,
-    Math.round((currentBalance - paymentAmount) * 100) / 100,
-  );
+    const remainingBalance = Math.max(
+      0,
+      Math.round((currentBalance - paymentAmount) * 100) / 100,
+    );
 
-  const conditionText = data?.balanceCondition || "Contra entrega al retirar en taller";
+    const conditionText = data?.balanceCondition || "Contra entrega al retirar en taller";
 
-  const verificationStamp = isPartial
-    ? `[Confirmación 3 Pasos Admin: Abono parcial validado por RD$ ${paymentAmount.toFixed(
-        2,
-      )} | Resta balance de RD$ ${remainingBalance.toFixed(2)} (${conditionText})${
-        data?.bankReference ? ` | Ref: ${data.bankReference}` : ""
-      }${data?.note ? ` | Nota: ${data.note}` : ""}]`
-    : `[Confirmación 3 Pasos Admin: Fondos validados en banco${
-        data?.bankReference ? ` | Ref: ${data.bankReference}` : ""
-      }${data?.note ? ` | Nota: ${data.note}` : ""}]`;
+    const verificationStamp = isPartial
+      ? `[Confirmación 3 Pasos Admin: Abono parcial validado por RD$ ${paymentAmount.toFixed(
+          2,
+        )} | Resta balance de RD$ ${remainingBalance.toFixed(2)} (${conditionText})${
+          data?.bankReference ? ` | Ref: ${data.bankReference}` : ""
+        }${data?.note ? ` | Nota: ${data.note}` : ""}]`
+      : `[Confirmación 3 Pasos Admin: Fondos validados en banco${
+          data?.bankReference ? ` | Ref: ${data.bankReference}` : ""
+        }${data?.note ? ` | Nota: ${data.note}` : ""}]`;
 
-  if (paymentAmount > 0.001) {
-    await prisma.payment.create({
+    if (paymentAmount > 0.001) {
+      await tx.payment.create({
+        data: {
+          invoiceId: invoice.id,
+          amount: paymentAmount,
+          method: "TRANSFER",
+          notes: verificationStamp,
+        },
+      });
+    }
+
+    const newInvoiceStatus = isPartial ? "PARTIAL" : "PAID";
+    await tx.invoice.update({
+      where: { id: invoice.id },
+      data: { status: newInvoiceStatus },
+    });
+
+    const newOrderStatus = isPartial ? "IN_PROGRESS" : "PAID";
+    const auditSummaryNote = isPartial
+      ? `Abono parcial de RD$ ${paymentAmount.toFixed(
+          2,
+        )} validado (Resta RD$ ${remainingBalance.toFixed(2)} - ${conditionText}) por ${
+          session.user.name || session.user.email
+        }${data?.bankReference ? ` (Ref: ${data.bankReference})` : ""}`
+      : `Comprobante verificado (3 confirmaciones) y pago completo de RD$ ${currentOrder.total.toFixed(
+          2,
+        )} aprobado por ${session.user.name || session.user.email}${
+          data?.bankReference ? ` (Ref: ${data.bankReference})` : ""
+        }`;
+
+    const updatedNotes = [
+      currentOrder.notes || "",
+      `\n\n--- Verificación Bancaria (${new Date().toLocaleString(
+        "es-DO",
+      )}) ---\n${auditSummaryNote}`,
+    ]
+      .join("")
+      .trim();
+
+    await tx.webOrder.update({
+      where: { id },
       data: {
-        invoiceId: invoice.id,
-        amount: paymentAmount,
-        method: "TRANSFER",
-        notes: verificationStamp,
+        status: newOrderStatus,
+        notes: updatedNotes,
       },
     });
+
+    return {
+      alreadyProcessed: false as const,
+      invoiceId: invoice.id,
+      isPartial,
+      paymentAmount,
+      remainingBalance,
+      newOrderStatus,
+      auditSummaryNote,
+    };
+  });
+
+  if (txResult.alreadyProcessed) {
+    return {
+      success: false,
+      message: "",
+      error: "Este pedido ya fue aprobado o cancelado.",
+    };
   }
 
-  // Si pagó completo -> PAID. Si fue abono parcial -> PARTIAL
-  const newInvoiceStatus = isPartial ? "PARTIAL" : "PAID";
-  await prisma.invoice.update({
-    where: { id: invoice.id },
-    data: { status: newInvoiceStatus },
-  });
-
-  // 4. Actualizar estado de la orden web
-  // Si fue abono parcial, pasa a "IN_PROGRESS" (taller/fabricación) con etiqueta de abono
-  const newOrderStatus = isPartial ? "IN_PROGRESS" : "PAID";
-
-  const auditSummaryNote = isPartial
-    ? `Abono parcial de RD$ ${paymentAmount.toFixed(
-        2,
-      )} validado (Resta RD$ ${remainingBalance.toFixed(2)} - ${conditionText}) por ${
-        session.user.name || session.user.email
-      }${data?.bankReference ? ` (Ref: ${data.bankReference})` : ""}`
-    : `Comprobante verificado (3 confirmaciones) y pago completo de RD$ ${existing.total.toFixed(
-        2,
-      )} aprobado por ${session.user.name || session.user.email}${
-        data?.bankReference ? ` (Ref: ${data.bankReference})` : ""
-      }`;
-
-  const updatedNotes = [
-    existing.notes || "",
-    `\n\n--- Verificación Bancaria (${new Date().toLocaleString(
-      "es-DO",
-    )}) ---\n${auditSummaryNote}`,
-  ]
-    .join("")
-    .trim();
-
-  await prisma.webOrder.update({
-    where: { id },
-    data: {
-      status: newOrderStatus,
-      notes: updatedNotes,
-    },
-  });
+  const {
+    invoiceId: approvedInvoiceId,
+    isPartial,
+    paymentAmount,
+    remainingBalance,
+    newOrderStatus,
+    auditSummaryNote,
+  } = txResult;
 
   await writeAudit({
     action: isPartial ? "RECEIPT_PARTIAL_APPROVED" : "RECEIPT_VERIFIED",
@@ -522,7 +613,7 @@ export async function approveReceiptPaymentAction(
     userName: session.user?.name,
   });
 
-  void sendInvoiceEmail(invoice.id).catch(() => undefined);
+  void sendInvoiceEmail(approvedInvoiceId).catch(() => undefined);
   void notifyCustomerWebOrderStatus(id, newOrderStatus);
 
   revalidatePath("/pedidos-web");
@@ -530,7 +621,7 @@ export async function approveReceiptPaymentAction(
   revalidatePath(`/pedido/${id}`);
   revalidatePath("/mis-pedidos");
   revalidatePath("/facturas");
-  revalidatePath(`/facturas/${invoice.id}`);
+  revalidatePath(`/facturas/${approvedInvoiceId}`);
   revalidatePath("/pagos");
   revalidatePath("/finanzas");
   revalidatePath("/panel");

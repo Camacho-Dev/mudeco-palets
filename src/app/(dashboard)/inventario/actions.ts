@@ -58,16 +58,35 @@ export async function quickStockAdjust(fd: FormData) {
       return { nextStock: currentStock, moveQty: 0, productName: product.name };
     }
 
-    await tx.product.update({
-      where: { id: product.id },
-      data: { stock: computedNext },
-    });
+    let updatedProduct;
+    if (parsed.adjustmentType === "SET") {
+      updatedProduct = await tx.product.update({
+        where: { id: product.id },
+        data: { stock: computedNext },
+        select: { stock: true },
+      });
+    } else {
+      updatedProduct = await tx.product.update({
+        where: { id: product.id },
+        data: { stock: { increment: delta } },
+        select: { stock: true },
+      });
+      if (updatedProduct.stock < 0) {
+        updatedProduct = await tx.product.update({
+          where: { id: product.id },
+          data: { stock: 0 },
+          select: { stock: true },
+        });
+      }
+    }
+
+    const finalStock = updatedProduct.stock;
 
     await tx.stockMovement.create({
       data: {
         productId: product.id,
         qty: delta,
-        balance: computedNext,
+        balance: finalStock,
         reason: parsed.reason,
         note: parsed.note || `Ajuste rápido desde inventario (${parsed.adjustmentType})`,
         userId: session.user.id,
@@ -78,7 +97,7 @@ export async function quickStockAdjust(fd: FormData) {
       productId: product.id,
       productName: product.name,
       currentStock,
-      nextStock: computedNext,
+      nextStock: finalStock,
       moveQty: delta,
     };
   });

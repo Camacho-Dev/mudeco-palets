@@ -137,7 +137,7 @@ export function WorkOrderForm({
       </div>
 
       <div className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="label mb-0">
               Materiales e insumos requeridos (por cada mueble)
@@ -172,12 +172,12 @@ export function WorkOrderForm({
             return (
               <div
                 key={row.key}
-                className="grid gap-2 sm:grid-cols-12 items-center rounded-lg border border-slate-200 bg-white p-2.5"
+                className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12 items-center rounded-lg border border-slate-200 bg-white p-3"
               >
-                <div className="sm:col-span-7">
+                <div className="sm:col-span-2 lg:col-span-7">
                   <select
                     name="materialId"
-                    className="input w-full text-xs"
+                    className="input w-full text-base sm:text-xs"
                     value={row.materialId}
                     onChange={(e) =>
                       updateRow(index, { materialId: e.target.value })
@@ -194,14 +194,14 @@ export function WorkOrderForm({
                   </select>
                 </div>
 
-                <div className="sm:col-span-3">
+                <div className="sm:col-span-1 lg:col-span-3">
                   <input
                     name="materialQty"
                     type="number"
                     step="0.01"
                     min="0.01"
                     placeholder="Cant. por unidad"
-                    className="input w-full text-xs"
+                    className="input w-full text-base sm:text-xs"
                     value={row.materialQty}
                     onChange={(e) =>
                       updateRow(index, {
@@ -213,7 +213,7 @@ export function WorkOrderForm({
                   />
                 </div>
 
-                <div className="sm:col-span-2 flex items-center justify-between gap-1 text-right text-xs">
+                <div className="sm:col-span-1 lg:col-span-2 flex items-center justify-between gap-2 text-right text-xs">
                   {m ? (
                     <span
                       className={`text-[0.7rem] font-semibold ${
@@ -229,7 +229,7 @@ export function WorkOrderForm({
                     <button
                       type="button"
                       onClick={() => removeRow(index)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
                       title="Eliminar insumo"
                       aria-label="Eliminar insumo"
                     >

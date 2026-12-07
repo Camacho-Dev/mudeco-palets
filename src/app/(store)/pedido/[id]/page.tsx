@@ -511,7 +511,7 @@ export default async function PedidoPage({
         <div className="flex flex-wrap items-center justify-center gap-3.5 pt-4">
           {order.status === "AWAITING_PAYMENT" && isAuthorizedViewer ? (
             <>
-              {isStripeConfigured() ? (
+              {order.paymentMode === "ONLINE" && isStripeConfigured() ? (
                 <form action={retryStripeCheckoutAction}>
                   <input type="hidden" name="orderId" value={order.id} />
                   <SubmitButton

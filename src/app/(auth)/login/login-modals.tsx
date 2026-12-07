@@ -46,7 +46,7 @@ function ModalShell({
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: reduce ? 0 : 0.22 }}
             onClick={(e) => e.stopPropagation()}
-            className={className}
+            className={`max-h-[90dvh] overflow-y-auto ${className}`}
           >
             {children}
           </motion.div>
@@ -118,7 +118,8 @@ function ForgotPasswordContent({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg p-1 text-[#8c7b68] hover:bg-[#f4eee5] hover:text-[#14100d]"
+          aria-label="Cerrar modal"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#8c7b68] hover:bg-[#f4eee5] hover:text-[#14100d] cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
@@ -154,12 +155,12 @@ function ForgotPasswordContent({
             value={email}
             onChange={(e) => setForgotEmail(e.target.value)}
             placeholder="tu@correo.com"
-            className="w-full rounded-xl border border-[#dfd3c2] bg-[#fcfaf7] px-3.5 py-2.5 text-sm text-[#14100d] focus:border-brand-gold-strong focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#dfd3c2] bg-[#fcfaf7] px-3.5 py-2.5 text-base sm:text-sm text-[#14100d] focus:border-brand-gold-strong focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
             disabled={forgotLoading}
-            className="w-full rounded-xl bg-[#14100d] py-2.5 text-xs font-semibold uppercase tracking-wider text-brand-cream-warm hover:bg-[#2a211a] disabled:opacity-60 cursor-pointer"
+            className="w-full min-h-11 rounded-xl bg-[#14100d] py-2.5 text-xs font-semibold uppercase tracking-wider text-brand-cream-warm hover:bg-[#2a211a] disabled:opacity-60 cursor-pointer"
           >
             {forgotLoading ? "Enviando…" : "Enviar código"}
           </button>
@@ -213,12 +214,12 @@ function ForgotPasswordContent({
             value={forgotNewPassword}
             onChange={(e) => setForgotNewPassword(e.target.value)}
             placeholder="Nueva contraseña (mín. 6 caracteres)"
-            className="w-full rounded-xl border border-[#dfd3c2] bg-[#fcfaf7] px-3.5 py-2.5 text-sm text-[#14100d] focus:border-brand-gold-strong focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#dfd3c2] bg-[#fcfaf7] px-3.5 py-2.5 text-base sm:text-sm text-[#14100d] focus:border-brand-gold-strong focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
             disabled={forgotLoading}
-            className="w-full rounded-xl bg-[#14100d] py-2.5 text-xs font-semibold uppercase tracking-wider text-brand-cream-warm hover:bg-[#2a211a] disabled:opacity-60 cursor-pointer"
+            className="w-full min-h-11 rounded-xl bg-[#14100d] py-2.5 text-xs font-semibold uppercase tracking-wider text-brand-cream-warm hover:bg-[#2a211a] disabled:opacity-60 cursor-pointer"
           >
             {forgotLoading ? "Actualizando…" : "Guardar contraseña"}
           </button>

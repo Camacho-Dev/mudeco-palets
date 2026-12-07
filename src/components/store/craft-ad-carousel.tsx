@@ -106,12 +106,12 @@ export function CraftAdCarousel() {
         </span>
       </div>
 
-      {/* Flechas discretas al pasar el mouse */}
+      {/* Flechas visibles en táctil y discretas en desktop */}
       <button
         type="button"
         onClick={goPrev}
         aria-label="Foto anterior"
-        className="absolute left-3 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white/90 opacity-0 backdrop-blur-md transition hover:border-brand-gold hover:bg-brand-gold hover:text-black focus-visible:opacity-100 group-hover:opacity-100 cursor-pointer"
+        className="absolute left-3 top-1/2 z-10 flex h-10 w-10 sm:h-9 sm:w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/90 opacity-90 sm:opacity-0 backdrop-blur-md transition hover:border-brand-gold hover:bg-brand-gold hover:text-black focus-visible:opacity-100 sm:group-hover:opacity-100 cursor-pointer"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -119,7 +119,7 @@ export function CraftAdCarousel() {
         type="button"
         onClick={goNext}
         aria-label="Siguiente foto"
-        className="absolute right-3 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/45 text-white/90 opacity-0 backdrop-blur-md transition hover:border-brand-gold hover:bg-brand-gold hover:text-black focus-visible:opacity-100 group-hover:opacity-100 cursor-pointer"
+        className="absolute right-3 top-1/2 z-10 flex h-10 w-10 sm:h-9 sm:w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/90 opacity-90 sm:opacity-0 backdrop-blur-md transition hover:border-brand-gold hover:bg-brand-gold hover:text-black focus-visible:opacity-100 sm:group-hover:opacity-100 cursor-pointer"
       >
         <ChevronRight className="h-4 w-4" />
       </button>

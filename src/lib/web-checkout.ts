@@ -402,18 +402,18 @@ export async function createWebLocalSale(
       },
     });
 
+    // Descuenta stock físico disponible dentro de la misma transacción atómica
+    await deductStock(
+      lines.map((l) => ({
+        productId: l.productId,
+        quantity: l.quantity,
+      })),
+      { refType: "Invoice", refId: inv.id },
+      { allowBackorder: true, tx },
+    );
+
     return { invoice: inv, order: wo };
   });
-
-  // Descuenta stock físico disponible (permite muebles bajo pedido con stock 0)
-  await deductStock(
-    lines.map((l) => ({
-      productId: l.productId,
-      quantity: l.quantity,
-    })),
-    { refType: "Invoice", refId: invoice.id },
-    { allowBackorder: true },
-  );
 
   await notifyStaffNewWebOrder(order.id).catch(() => undefined);
   return { order, invoice, customer };
@@ -498,14 +498,24 @@ export async function finalizeOnlinePaidOrder(webOrderId: string) {
 
   const inv = order.invoice;
 
-  // Pago + status updates en transacción atómica e idempotente ante concurrencia (webhook + redirect)
-  let transitionedFromDraft = false;
+  // Pago + stock + status updates en transacción atómica e idempotente ante concurrencia (webhook + redirect)
   const result = await prisma.$transaction(async (tx) => {
+    const orderClaim = await tx.webOrder.updateMany({
+      where: { id: order.id, status: { not: "PAID" } },
+      data: { status: "PAID" },
+    });
+    if (orderClaim.count === 0) {
+      return tx.webOrder.findUniqueOrThrow({
+        where: { id: order.id },
+        include: { invoice: { include: { customer: true, items: true } } },
+      });
+    }
+
     const draftUpdate = await tx.invoice.updateMany({
       where: { id: inv.id, status: "DRAFT" },
       data: { status: "ISSUED" },
     });
-    transitionedFromDraft = draftUpdate.count > 0;
+    const transitionedFromDraft = draftUpdate.count > 0;
 
     const paidAmount =
       order.madeToOrder && order.amountDueNow != null
@@ -542,50 +552,48 @@ export async function finalizeOnlinePaidOrder(webOrderId: string) {
       },
     });
 
-    if (transitionedFromDraft && order.madeToOrder) {
-      for (let i = 0; i < inv.items.length; i++) {
-        const line = inv.items[i];
-        if (!line.productId) continue;
-        const otNumber =
-          inv.items.length === 1
-            ? `OT-${order.number}`
-            : `OT-${order.number}-${i + 1}`;
-        const exists = await tx.workOrder.findUnique({
-          where: { number: otNumber },
-          select: { id: true },
-        });
-        if (!exists) {
-          await tx.workOrder.create({
-            data: {
-              number: otNumber,
-              productId: line.productId,
-              quantity: Math.max(1, Math.round(line.quantity)),
-              status: "PENDING",
-              notes: `Generada automáticamente desde pedido web ${order.number} (${order.customerName})`,
-            },
+    if (transitionedFromDraft) {
+      await deductStock(
+        inv.items.map((l) => ({
+          productId: l.productId,
+          quantity: l.quantity,
+        })),
+        { refType: "Invoice", refId: inv.id },
+        { allowBackorder: true, tx },
+      );
+
+      if (order.madeToOrder) {
+        for (let i = 0; i < inv.items.length; i++) {
+          const line = inv.items[i];
+          if (!line.productId) continue;
+          const otNumber =
+            inv.items.length === 1
+              ? `OT-${order.number}`
+              : `OT-${order.number}-${i + 1}`;
+          const exists = await tx.workOrder.findUnique({
+            where: { number: otNumber },
+            select: { id: true },
           });
+          if (!exists) {
+            await tx.workOrder.create({
+              data: {
+                number: otNumber,
+                productId: line.productId,
+                quantity: Math.max(1, Math.round(line.quantity)),
+                status: "PENDING",
+                notes: `Generada automáticamente desde pedido web ${order.number} (${order.customerName})`,
+              },
+            });
+          }
         }
       }
     }
 
-    return tx.webOrder.update({
+    return tx.webOrder.findUniqueOrThrow({
       where: { id: order.id },
-      data: { status: "PAID" },
       include: { invoice: { include: { customer: true, items: true } } },
     });
   });
-
-  // Descontar stock únicamente en la ejecución que transicionó la factura de DRAFT a ISSUED
-  if (transitionedFromDraft) {
-    await deductStock(
-      inv.items.map((l) => ({
-        productId: l.productId,
-        quantity: l.quantity,
-      })),
-      { refType: "Invoice", refId: inv.id },
-      { allowBackorder: true },
-    );
-  }
 
   return result;
 }

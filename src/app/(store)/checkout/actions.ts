@@ -161,34 +161,50 @@ export async function submitWebCheckout(fd: FormData) {
     const base = siteUrl();
     const chargeAmount = split.hasMadeToOrder ? split.dueNow : totals.total;
 
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      customer_email: customer.email,
-      client_reference_id: order.id,
-      metadata: {
-        webOrderId: order.id,
-        invoiceId: invoice.id,
-      },
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: "dop",
-            unit_amount: Math.round(chargeAmount * 100),
-            product_data: {
-              name: split.hasMadeToOrder
-                ? `Abono (${mtoConfig.depositPercent}%) · Pedido ${order.number}`
-                : `Pedido ${order.number}`,
-              description: split.hasMadeToOrder
-                ? `Factura ${invoice.number} · Saldo contra entrega`
-                : `Factura ${invoice.number}`,
+    let session;
+    try {
+      session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        customer_email: customer.email,
+        client_reference_id: order.id,
+        metadata: {
+          webOrderId: order.id,
+          invoiceId: invoice.id,
+        },
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: "dop",
+              unit_amount: Math.round(chargeAmount * 100),
+              product_data: {
+                name: split.hasMadeToOrder
+                  ? `Abono (${mtoConfig.depositPercent}%) · Pedido ${order.number}`
+                  : `Pedido ${order.number}`,
+                description: split.hasMadeToOrder
+                  ? `Factura ${invoice.number} · Saldo contra entrega`
+                  : `Factura ${invoice.number}`,
+              },
             },
           },
-        },
-      ],
-      success_url: `${base}/pedido/${order.id}?ok=online`,
-      cancel_url: `${base}/checkout?cancel=1`,
-    });
+        ],
+        success_url: `${base}/pedido/${order.id}?ok=online`,
+        cancel_url: `${base}/checkout?cancel=1`,
+      });
+    } catch (err) {
+      // Limpiar pedido pendiente y factura borrador huérfanos si Stripe falla
+      await prisma.$transaction([
+        prisma.webOrder.update({
+          where: { id: order.id },
+          data: { status: "CANCELLED" },
+        }),
+        prisma.invoice.updateMany({
+          where: { id: invoice.id, status: "DRAFT" },
+          data: { status: "VOIDED" },
+        }),
+      ]).catch(() => null);
+      throw err;
+    }
 
     await prisma.webOrder.update({
       where: { id: order.id },

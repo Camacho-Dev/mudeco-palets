@@ -196,7 +196,11 @@ export async function restoreInvoiceNetStock(
   options?: { tx?: Prisma.TransactionClient },
 ) {
   const db = options?.tx ?? prisma;
-  const [saleMovements, creditNotes] = await Promise.all([
+  const [invoiceMeta, saleMovements, creditNotes] = await Promise.all([
+    db.invoice.findUnique({
+      where: { id: invoiceId },
+      select: { source: true },
+    }),
     db.stockMovement.findMany({
       where: {
         refType: "Invoice",
@@ -229,7 +233,9 @@ export async function restoreInvoiceNetStock(
         (deductedByProduct.get(mov.productId) || 0) + Math.abs(mov.qty),
       );
     }
-  } else {
+  } else if (invoiceMeta?.source !== "WEB") {
+    // Solo usar fallback para facturas legacy sin movimientos registrados.
+    // Los pedidos WEB bajo pedido (stock 0) no descuentan inventario y no deben crear stock fantasma.
     for (const item of fallbackItems) {
       if (!item.productId) continue;
       deductedByProduct.set(

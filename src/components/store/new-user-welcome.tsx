@@ -141,7 +141,7 @@ export function NewUserWelcome() {
               exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 6 }}
               transition={{ duration: reduce ? 0 : 0.28, ease: EASE }}
               onClick={(e) => e.stopPropagation()}
-              className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#c9a15a]/25 bg-[#120f0c]/95 px-7 pb-7 pt-9 sm:px-9 sm:pb-8 sm:pt-10 text-center text-white shadow-[0_28px_80px_rgba(0,0,0,0.65)]"
+              className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-[#c9a15a]/25 bg-[#120f0c]/95 px-7 pb-7 pt-9 sm:px-9 sm:pb-8 sm:pt-10 text-center text-white shadow-[0_28px_80px_rgba(0,0,0,0.65)]"
             >
               {/* Línea dorada sutil superior */}
               <div

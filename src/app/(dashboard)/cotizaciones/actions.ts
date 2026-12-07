@@ -126,42 +126,53 @@ export async function convertQuoteToInvoice(id: string) {
   }
 
   const number = await nextInvoiceNumber();
-  const invoice = await prisma.invoice.create({
-    data: {
-      number,
-      status: "DRAFT",
-      source: quote.source || "POS",
-      customerId: quote.customerId,
-      userId: session.user.id,
-      quoteId: quote.id,
-      notes: quote.notes,
-      subtotal: quote.subtotal,
-      tax: quote.tax,
-      total: quote.total,
-      items: {
-        create: quote.items.map((l) => ({
-          productId: l.productId,
-          description: l.description,
-          quantity: l.quantity,
-          unitPrice: l.unitPrice,
-          taxRate: l.taxRate,
-          lineTotal: l.lineTotal,
-        })),
-      },
-    },
-  });
-
-  await prisma.quote.update({
-    where: { id },
-    data: { status: "CONVERTED" },
-  });
-
-  // Si la cotización estaba vinculada a algún Pedido Web, enlazar la nueva factura
-  if (quote.webOrders.length > 0) {
-    await prisma.webOrder.updateMany({
-      where: { quoteId: quote.id },
-      data: { invoiceId: invoice.id, status: "DONE" },
+  const invoice = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.quote.updateMany({
+      where: { id, status: { notIn: ["CONVERTED", "REJECTED"] } },
+      data: { status: "CONVERTED" },
     });
+    if (claimed.count === 0) {
+      throw new Error("Cotización ya convertida o no convertible");
+    }
+
+    const inv = await tx.invoice.create({
+      data: {
+        number,
+        status: "DRAFT",
+        source: quote.source || "POS",
+        customerId: quote.customerId,
+        userId: session.user.id,
+        quoteId: quote.id,
+        notes: quote.notes,
+        subtotal: quote.subtotal,
+        tax: quote.tax,
+        total: quote.total,
+        items: {
+          create: quote.items.map((l) => ({
+            productId: l.productId,
+            description: l.description,
+            quantity: l.quantity,
+            unitPrice: l.unitPrice,
+            taxRate: l.taxRate,
+            lineTotal: l.lineTotal,
+          })),
+        },
+      },
+    });
+
+    // Si la cotización estaba vinculada a algún Pedido Web, enlazar la factura borrador
+    // sin marcarlo como DONE (aún no ha sido emitida ni pagada).
+    if (quote.webOrders.length > 0) {
+      await tx.webOrder.updateMany({
+        where: { quoteId: quote.id },
+        data: { invoiceId: inv.id, status: "IN_PROGRESS" },
+      });
+    }
+
+    return inv;
+  });
+
+  if (quote.webOrders.length > 0) {
     revalidatePath("/pedidos-web");
     revalidatePath("/mis-pedidos");
   }

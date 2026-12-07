@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { whatsappLink } from "@/lib/store";
@@ -15,6 +16,8 @@ export function WhatsappFloating({
   );
 
   const reduce = useReducedMotion();
+  const pathname = usePathname();
+  const isCartPage = pathname === "/carrito";
 
   return (
     <motion.aside
@@ -22,7 +25,9 @@ export function WhatsappFloating({
       initial={reduce ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.4, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 select-none"
+      className={`fixed right-4 sm:right-6 z-40 select-none ${
+        isCartPage ? "bottom-24 lg:bottom-6" : "bottom-4 sm:bottom-6"
+      }`}
     >
       <a
         href={url}

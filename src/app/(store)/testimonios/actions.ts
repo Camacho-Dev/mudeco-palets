@@ -64,15 +64,15 @@ export async function submitCustomerReviewAction(formData: FormData): Promise<Su
   let finalWebOrderId: string | undefined = undefined;
   let finalProductName = productName;
 
-  // Verificar autenticidad real del pedido pagado/entregado y coincidencia con el titular
+  // Verificar autenticidad real del pedido pagado/entregado únicamente para sesión autenticada
   const session = await getVerifiedApiSession();
-  const effectiveEmail = (session?.user?.email || customerEmail || "").trim().toLowerCase();
-  if ((webOrderId || orderNumber) && effectiveEmail) {
+  const verifiedSessionEmail = session?.user?.email?.trim().toLowerCase() || "";
+  if ((webOrderId || orderNumber) && verifiedSessionEmail) {
     const existingOrder = await prisma.webOrder.findFirst({
       where: {
         type: "SALE",
         status: { in: ["PAID", "DONE"] },
-        customerEmail: { equals: effectiveEmail, mode: "insensitive" },
+        customerEmail: { equals: verifiedSessionEmail, mode: "insensitive" },
         ...(webOrderId ? { id: webOrderId } : { number: orderNumber }),
       },
       include: {
@@ -143,23 +143,31 @@ export async function toggleReviewLikeAction(
   }
 
   try {
-    const current = await prisma.customerReview.findUnique({
-      where: { id: reviewId },
-      select: { likes: true },
-    });
-    if (!current) {
-      return { success: false, error: "Testimonio no encontrado" };
+    let updatedLikes: number;
+    if (safeDelta === 1) {
+      const updated = await prisma.customerReview.update({
+        where: { id: reviewId },
+        data: { likes: { increment: 1 } },
+        select: { likes: true },
+      });
+      updatedLikes = updated.likes;
+    } else {
+      await prisma.customerReview.updateMany({
+        where: { id: reviewId, likes: { gt: 0 } },
+        data: { likes: { decrement: 1 } },
+      });
+      const current = await prisma.customerReview.findUnique({
+        where: { id: reviewId },
+        select: { likes: true },
+      });
+      if (!current) {
+        return { success: false, error: "Testimonio no encontrado" };
+      }
+      updatedLikes = current.likes;
     }
 
-    const nextLikes = Math.max(0, current.likes + safeDelta);
-    const updated = await prisma.customerReview.update({
-      where: { id: reviewId },
-      data: { likes: nextLikes },
-      select: { likes: true },
-    });
-
     invalidateReviewsCache();
-    return { success: true, likes: updated.likes };
+    return { success: true, likes: updatedLikes };
   } catch (err) {
     console.error("Error updating review likes:", err);
     return { success: false, error: "No se pudo actualizar el like" };
@@ -191,6 +199,9 @@ export async function submitReviewReplyAction(
     : String(session?.user?.name || options.authorName || "").trim().slice(0, 60);
   if (!staff && authorName.length < 2) {
     return { success: false, error: "Escribe tu nombre para poder responder." };
+  }
+  if (!staff && /mudeco\s*palets/i.test(authorName)) {
+    return { success: false, error: "Ese nombre está reservado para el equipo oficial." };
   }
 
   const rl = await checkDualRateLimit({

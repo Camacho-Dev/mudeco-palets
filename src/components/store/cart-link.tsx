@@ -10,7 +10,7 @@ export function CartLink() {
   return (
     <Link
       href="/carrito"
-      className="relative inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/15 bg-[#14100e]/80 text-brand-gold-soft transition-all duration-300 hover:border-brand-gold hover:bg-[#1a1410] hover:shadow-[0_0_18px_rgba(212,175,55,0.3)] active:scale-95"
+      className="relative inline-flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/15 bg-[#14100e]/80 text-brand-gold-soft transition-all duration-300 hover:border-brand-gold hover:bg-[#1a1410] hover:shadow-[0_0_18px_rgba(212,175,55,0.3)] active:scale-95"
       aria-label="Carrito de compras"
       title="Ver carrito de compras"
     >

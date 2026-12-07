@@ -81,6 +81,14 @@ export async function receivePurchase(id: string) {
   }
 
   await prisma.$transaction(async (tx) => {
+    const claim = await tx.purchase.updateMany({
+      where: { id, status: { in: ["ORDERED", "DRAFT"] } },
+      data: { status: "RECEIVED", receivedAt: new Date() },
+    });
+    if (claim.count === 0) {
+      throw new Error("Esta compra ya fue recibida");
+    }
+
     for (const item of purchase.items) {
       const existingProduct = await tx.product.findUnique({
         where: { id: item.productId },
@@ -121,11 +129,6 @@ export async function receivePurchase(id: string) {
         data: { cost: nextCost },
       });
     }
-
-    await tx.purchase.update({
-      where: { id },
-      data: { status: "RECEIVED", receivedAt: new Date() },
-    });
   });
 
   await writeAudit({

@@ -235,7 +235,7 @@ export async function StoreFooter({
       </div>
 
       <div className="border-t border-white/[0.08] bg-[#0a0a0a]">
-        <div className="mx-auto flex w-full max-w-[1920px] flex-col items-center gap-4 px-4 py-5 text-[0.7rem] tracking-wide text-white/35 sm:px-8 md:flex-row md:justify-between lg:px-12 xl:px-16 2xl:px-20">
+        <div className="mx-auto flex w-full max-w-[1920px] flex-col items-center gap-4 px-4 pt-5 pb-20 sm:pb-5 text-[0.7rem] tracking-wide text-white/60 sm:px-8 md:flex-row md:justify-between lg:px-12 xl:px-16 2xl:px-20">
           <p className="text-center md:text-left">
             © {new Date().getFullYear()} {company.name} ·{" "}
             {company.taxId ? `RNC ${company.taxId}` : "República Dominicana"} · Todos los derechos
@@ -258,12 +258,12 @@ export async function StoreFooter({
               BC
             </span>
             <span className="flex flex-col leading-tight">
-              <span className="text-[0.56rem] font-semibold uppercase tracking-[0.22em] text-white/35">
+              <span className="text-[0.56rem] font-semibold uppercase tracking-[0.22em] text-white/60">
                 Diseño &amp; Desarrollo
               </span>
-              <span className="text-[0.78rem] font-semibold tracking-wide text-white/80 transition group-hover:text-[#e4c284]">
+              <span className="text-[0.78rem] font-semibold tracking-wide text-white/85 transition group-hover:text-[#e4c284]">
                 Brayan Camacho
-                <span className="ml-1.5 font-normal text-white/35">· Software Developer</span>
+                <span className="ml-1.5 font-normal text-white/60">· Software Developer</span>
               </span>
             </span>
           </div>

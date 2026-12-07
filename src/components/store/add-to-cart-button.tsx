@@ -93,7 +93,8 @@ export function AddToCartButton({
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
               disabled={qty <= 1}
-              className="flex h-9 w-9 items-center justify-center rounded-md text-stone-600 hover:bg-white hover:text-[var(--wood-950)] disabled:opacity-30 disabled:cursor-not-allowed transition"
+              aria-label="Disminuir cantidad"
+              className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-md text-stone-600 hover:bg-white hover:text-[var(--wood-950)] disabled:opacity-30 disabled:cursor-not-allowed transition"
               title="Disminuir cantidad"
             >
               <Minus className="h-3.5 w-3.5" />
@@ -105,7 +106,8 @@ export function AddToCartButton({
               type="button"
               onClick={() => setQuantity((q) => Math.min(max - inCart, q + 1))}
               disabled={inCart + qty >= max}
-              className="flex h-9 w-9 items-center justify-center rounded-md text-stone-600 hover:bg-white hover:text-[var(--wood-950)] disabled:opacity-30 disabled:cursor-not-allowed transition"
+              aria-label="Aumentar cantidad"
+              className="flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-md text-stone-600 hover:bg-white hover:text-[var(--wood-950)] disabled:opacity-30 disabled:cursor-not-allowed transition"
               title="Aumentar cantidad"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -185,7 +187,7 @@ export function AddToCartButton({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl border border-[#e2d5c5] bg-white p-6 shadow-2xl space-y-4"
+              className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#e2d5c5] bg-white p-6 shadow-2xl space-y-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -203,7 +205,7 @@ export function AddToCartButton({
                   type="button"
                   onClick={() => setShowSoldOutModal(false)}
                   aria-label="Cerrar"
-                  className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700 transition cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>

@@ -281,9 +281,9 @@ export function InvoiceForm({
           {lines.map((line) => (
             <div
               key={line.key}
-              className="grid gap-3 rounded-xl border border-[var(--border)] bg-[#f9fcfb] p-4 md:grid-cols-12"
+              className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--border)] bg-[#f9fcfb] p-4 sm:grid-cols-4 lg:grid-cols-12"
             >
-              <div className="md:col-span-3">
+              <div className="col-span-2 sm:col-span-4 lg:col-span-3">
                 <label className="label">Producto</label>
                 <select
                   name="productId"
@@ -308,7 +308,7 @@ export function InvoiceForm({
                   })}
                 </select>
               </div>
-              <div className="md:col-span-4">
+              <div className="col-span-2 sm:col-span-4 lg:col-span-4">
                 <label className="label">Descripción</label>
                 <input
                   name="description"
@@ -320,7 +320,7 @@ export function InvoiceForm({
                   className="input"
                 />
               </div>
-              <div className="md:col-span-1">
+              <div className="col-span-1 lg:col-span-1">
                 <label className="label">Cant.</label>
                 <input
                   name="quantity"
@@ -337,7 +337,7 @@ export function InvoiceForm({
                   className="input"
                 />
               </div>
-              <div className="md:col-span-2">
+              <div className="col-span-1 lg:col-span-2">
                 <label className="label">Precio</label>
                 <input
                   name="unitPrice"
@@ -354,7 +354,7 @@ export function InvoiceForm({
                   className="input"
                 />
               </div>
-              <div className="md:col-span-1">
+              <div className="col-span-1 lg:col-span-1">
                 <label className="label">ITBIS</label>
                 <input
                   name="taxRate"
@@ -372,11 +372,11 @@ export function InvoiceForm({
                   className="input"
                 />
               </div>
-              <div className="flex items-end md:col-span-1">
+              <div className="col-span-1 flex items-end lg:col-span-1">
                 <button
                   type="button"
                   onClick={() => removeLine(line.key)}
-                  className="btn btn-secondary w-full text-xs"
+                  className="btn btn-secondary min-h-11 sm:min-h-0 w-full text-xs"
                 >
                   Quitar
                 </button>

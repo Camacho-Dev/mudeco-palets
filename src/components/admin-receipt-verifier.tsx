@@ -33,7 +33,8 @@ export interface AdminReceiptVerifierProps {
   invoiceNumber?: string | null;
   validationNote?: string | null;
 }
-import {
+
+import {
   REJECTION_PRESETS,
   formatMoney,
   ReceiptImageModal,
@@ -267,11 +268,10 @@ export function AdminReceiptVerifier({
 
       {feedback && (
         <div
-          className={`px-6 py-3 text-xs font-medium border-b ${
-            feedback.type === "success"
+          className={`px-6 py-3 text-xs font-medium border-b ${feedback.type === "success"
               ? "bg-emerald-50 text-emerald-900 border-emerald-200"
               : "bg-rose-50 text-rose-900 border-rose-200"
-          }`}
+            }`}
         >
           {feedback.message}
         </div>
@@ -414,7 +414,7 @@ export function AdminReceiptVerifier({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setRejectOpen(true)}
@@ -432,15 +432,14 @@ export function AdminReceiptVerifier({
                       isPending ||
                       (isPartialPayment && !validPartial)
                     }
-                    className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition shadow-md cursor-pointer ${
-                      allChecksConfirmed &&
-                      !isPending &&
-                      (!isPartialPayment || validPartial)
+                    className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition shadow-md cursor-pointer ${allChecksConfirmed &&
+                        !isPending &&
+                        (!isPartialPayment || validPartial)
                         ? validPartial
                           ? "bg-gradient-to-r from-amber-600 to-amber-500 text-white hover:from-amber-500 hover:to-amber-400 active:scale-95 shadow-amber-600/25"
                           : "bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-500 hover:to-teal-500 active:scale-95 shadow-emerald-600/25"
                         : "bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300 shadow-none"
-                    }`}
+                      }`}
                   >
                     {isPending ? (
                       <>
@@ -495,4 +494,4 @@ export function AdminReceiptVerifier({
     </div>
   );
 }
-
+

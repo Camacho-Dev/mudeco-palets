@@ -20,7 +20,7 @@ export async function DashboardTopbar() {
     <header className="no-print border-b border-slate-200/80 bg-white/80 backdrop-blur-md sticky top-0 z-30 px-6 py-2.5 md:px-10 shadow-2xs transition-all">
       <div className="mx-auto w-full max-w-[1720px] flex items-center justify-between gap-4">
         {/* Lado izquierdo: indicador de estado en vivo */}
-        <div className="flex items-center gap-2.5 pl-12 md:pl-0">
+        <div className="flex items-center gap-2.5 pl-12 lg:pl-0">
           <span
             className="inline-flex h-2 w-2 rounded-full bg-emerald-500"
             title="Sistema en línea"

@@ -147,12 +147,12 @@ export function PurchaseForm({
             return (
               <div
                 key={line.key}
-                className="grid gap-2 sm:grid-cols-12 items-center rounded-lg border border-slate-200 bg-white p-2.5"
+                className="grid grid-cols-2 gap-2.5 lg:grid-cols-12 items-center rounded-lg border border-slate-200 bg-white p-3"
               >
-                <div className="sm:col-span-6">
+                <div className="col-span-2 lg:col-span-6">
                   <select
                     name="productId"
-                    className="input w-full text-xs"
+                    className="input w-full text-base sm:text-xs"
                     value={line.productId}
                     onChange={(e) =>
                       updateLine(index, { productId: e.target.value })
@@ -169,14 +169,14 @@ export function PurchaseForm({
                   </select>
                 </div>
 
-                <div className="sm:col-span-2">
+                <div className="col-span-1 lg:col-span-2">
                   <input
                     name="quantity"
                     type="number"
                     step="0.01"
                     min="0.01"
                     placeholder="Cant."
-                    className="input w-full text-xs"
+                    className="input w-full text-base sm:text-xs"
                     value={line.quantity}
                     onChange={(e) =>
                       updateLine(index, {
@@ -187,14 +187,14 @@ export function PurchaseForm({
                   />
                 </div>
 
-                <div className="sm:col-span-2">
+                <div className="col-span-1 lg:col-span-2">
                   <input
                     name="unitCost"
                     type="number"
                     step="0.01"
                     min="0"
                     placeholder="Costo unit."
-                    className="input w-full text-xs"
+                    className="input w-full text-base sm:text-xs"
                     value={line.unitCost}
                     onChange={(e) =>
                       updateLine(index, {
@@ -205,7 +205,7 @@ export function PurchaseForm({
                   />
                 </div>
 
-                <div className="sm:col-span-2 flex items-center justify-between gap-1 text-right text-xs">
+                <div className="col-span-2 lg:col-span-2 flex items-center justify-between gap-2 text-right text-xs">
                   <span className="font-semibold text-slate-700">
                     {formatCurrency(roundMoney(lineTotal))}
                   </span>
@@ -213,7 +213,7 @@ export function PurchaseForm({
                     <button
                       type="button"
                       onClick={() => removeLine(index)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
                       title="Eliminar fila"
                       aria-label="Eliminar línea de compra"
                     >

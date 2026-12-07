@@ -481,7 +481,7 @@ export function QuickSale({
         />
 
         {/* Tarjeta de Facturación */}
-        <div className="card sticky top-6 overflow-visible">
+        <div className="card lg:sticky lg:top-20 overflow-visible">
           <QuickSaleDraftHeader
             activeDraft={activeDraft}
             isEditingName={isEditingName}

@@ -17,7 +17,7 @@ export default async function DashboardLayout({
       <MobileNav>
         <SidebarMobilePanel />
       </MobileNav>
-      <main className="flex-1 overflow-y-auto flex flex-col">
+      <main className="flex-1 min-w-0 overflow-y-auto flex flex-col">
         <DashboardTopbar />
         <NetworkStatusBanner />
         <div className="mx-auto w-full max-w-[1720px] px-4 py-6 sm:px-8 lg:px-10 flex-1">
