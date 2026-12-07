@@ -8,7 +8,7 @@ import { writeAudit } from "@/lib/audit";
 import { nextInvoiceNumber } from "@/lib/invoice-number";
 import { calcInvoiceBalance, calcInvoiceTotals } from "@/lib/invoice-calc";
 import { deductStock, restoreInvoiceNetStock } from "@/lib/stock";
-import { canVoidInvoice } from "@/lib/rbac";
+import { canVoidInvoice, isAdmin } from "@/lib/rbac";
 import { allocateNcf } from "@/lib/ncf";
 import { notifyCustomerWebOrderStatus, sendInvoiceEmail } from "@/lib/mail";
 
@@ -27,6 +27,10 @@ export async function updateWebOrderStatus(id: string, fd: FormData) {
   const status = String(fd.get("status") || "").trim();
   if (!ALLOWED.has(status)) throw new Error("Estado inválido");
 
+  if (status === "PAID" && !isAdmin(session.user.role)) {
+    throw new Error("Solo el administrador puede aprobar pagos de pedidos web");
+  }
+
   // Si seleccionan CANCELLED en el desplegable, usar cancelWebOrder para anular factura y restituir stock
   if (status === "CANCELLED") {
     await cancelWebOrder(id);
@@ -42,6 +46,17 @@ export async function updateWebOrderStatus(id: string, fd: FormData) {
     },
   });
   if (!existing) throw new Error("Pedido no encontrado");
+
+  if (
+    status === "DONE" &&
+    existing.invoice &&
+    existing.invoice.status !== "PAID" &&
+    !isAdmin(session.user.role)
+  ) {
+    throw new Error(
+      "Solo el administrador puede completar un pedido con factura pendiente de pago",
+    );
+  }
 
   // Si se marca como PAID y tiene factura abierta o en borrador, registrar el cobro y sincronizar factura en transacción atómica
   const order = await prisma.$transaction(async (tx) => {
@@ -262,6 +277,16 @@ export async function markWebOrderDone(id: string) {
     },
   });
   if (!existing) throw new Error("Pedido no encontrado");
+
+  if (
+    existing.invoice &&
+    existing.invoice.status !== "PAID" &&
+    !isAdmin(session.user.role)
+  ) {
+    throw new Error(
+      "Solo el administrador puede marcar como atendido un pedido con factura pendiente de pago",
+    );
+  }
 
   const order = await prisma.$transaction(async (tx) => {
     if (existing.invoiceId) {

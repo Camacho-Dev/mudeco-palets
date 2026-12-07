@@ -105,7 +105,7 @@ export async function POST(req: Request) {
         url: `/uploads/${fileName}`,
       });
     } catch {
-      const dataUrl = `data:${realMime};base64,${buffer.toString("base64")}`;
+      const dataUrl = `data:${outputMime};base64,${optimizedBuffer.toString("base64")}`;
       return NextResponse.json({
         success: true,
         url: dataUrl,

@@ -102,10 +102,13 @@ export async function toggleCustomerActive(id: string) {
     data: { active: newActive },
   });
 
-  // Sincronizar cuenta de usuario web si existe con este email
+  // Sincronizar cuenta de usuario cliente si existe con este email (nunca desactivar staff/admin)
   if (customer.email) {
     await prisma.user.updateMany({
-      where: { email: { equals: customer.email, mode: "insensitive" } },
+      where: {
+        email: { equals: customer.email, mode: "insensitive" },
+        role: "CLIENTE",
+      },
       data: { active: newActive },
     });
   }

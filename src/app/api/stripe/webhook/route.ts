@@ -27,8 +27,8 @@ export async function POST(req: NextRequest) {
   try {
     event = stripe.webhooks.constructEvent(body, sig, secret);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Firma inválida";
-    return NextResponse.json({ error: msg }, { status: 400 });
+    console.error("Stripe webhook signature verification failed:", e);
+    return NextResponse.json({ error: "Firma inválida" }, { status: 400 });
   }
 
   if (event.type === "checkout.session.completed") {

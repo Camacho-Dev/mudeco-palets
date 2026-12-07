@@ -98,9 +98,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   callbacks: {
     ...authConfig.callbacks,
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (account?.provider === "google") {
         if (!user.email) return false;
+        const emailVerified = (profile as { email_verified?: boolean } | undefined)
+          ?.email_verified;
+        if (emailVerified !== true) return false;
         const email = user.email.toLowerCase();
         const userName = user.name || "Cliente Google";
         try {
@@ -119,6 +122,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               },
             });
           } else if (!dbUser.active) {
+            return false;
+          } else if (dbUser.role !== "CLIENTE") {
+            // Impedir auto-vinculación OAuth sobre cuentas privilegiadas (ADMIN/VENDEDOR)
             return false;
           } else if (user.name && dbUser.name !== user.name) {
             dbUser = await prisma.user.update({

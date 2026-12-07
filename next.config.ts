@@ -73,7 +73,14 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400,
-    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "mudecopalets.com" },
+      { protocol: "https", hostname: "*.mudecopalets.com" },
+      { protocol: "https", hostname: "*.vercel.app" },
+      { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
+      { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      { protocol: "https", hostname: "images.unsplash.com" },
+    ],
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion", "date-fns"],

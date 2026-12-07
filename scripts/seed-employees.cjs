@@ -3,6 +3,10 @@ const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 
 async function main() {
+  if (process.env.NODE_ENV === 'production' && !process.env.SEED_STAFF_PASSWORD) {
+    throw new Error('En producción debes definir SEED_STAFF_PASSWORD para ejecutar este seed.');
+  }
+  const staffPass = process.env.SEED_STAFF_PASSWORD || 'mudeco123';
   const users = await prisma.user.findMany();
   console.log('Existing users count:', users.length);
 
@@ -47,7 +51,7 @@ async function main() {
 
   const existingTaller = await prisma.user.findFirst({ where: { email: 'rafael.ebanista@mudeco.com' } });
   if (!existingTaller) {
-    const hash = await bcrypt.hash('mudeco123', 10);
+    const hash = await bcrypt.hash(staffPass, 10);
     await prisma.user.create({
       data: {
         name: 'Rafael Alcántara',

@@ -5,6 +5,7 @@ import { isAdmin, isStaff } from "@/lib/rbac";
 
 const isProd = process.env.NODE_ENV === "production";
 const useSecureCookies =
+  (isProd && process.env.ALLOW_INSECURE_COOKIES !== "true") ||
   process.env.VERCEL === "1" ||
   Boolean(process.env.AUTH_URL?.startsWith("https://")) ||
   Boolean(process.env.NEXTAUTH_URL?.startsWith("https://"));

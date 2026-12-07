@@ -116,7 +116,7 @@ export async function getVerifiedApiSession() {
     session.user.email = dbUser.email;
     return session;
   } catch {
-    if (!session.user.role) return null;
-    return session;
+    // Fail closed en rutas API / acciones sensibles si la BD no puede verificar el estado real del usuario
+    return null;
   }
 }

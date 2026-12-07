@@ -54,35 +54,58 @@ function checkEdgeRateLimit(
 }
 
 function extractEdgeIp(req: NextRequest): string {
+  const trusted =
+    req.headers.get("x-vercel-forwarded-for") ||
+    req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-real-ip");
+  if (trusted) {
+    const first = trusted.split(",")[0]?.trim();
+    if (first) return first.slice(0, 64);
+  }
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {
     const first = xff.split(",")[0]?.trim();
     if (first) return first.slice(0, 64);
   }
-  return (
-    req.headers.get("x-real-ip") ||
-    req.headers.get("cf-connecting-ip") ||
-    "local"
-  ).slice(0, 64);
+  return "local";
 }
 
 function isSameOriginMutation(req: NextRequest): boolean {
+  const targetHost = (
+    req.headers.get("x-forwarded-host") ||
+    req.headers.get("host") ||
+    req.nextUrl.host
+  )
+    .split(",")[0]
+    ?.trim()
+    .toLowerCase();
+
   const origin = req.headers.get("origin");
-  if (!origin) return true; // Peticiones same-origin sin cabecera Origin (ej. navegaciones internas)
-  try {
-    const originHost = new URL(origin).host.toLowerCase();
-    const targetHost = (
-      req.headers.get("x-forwarded-host") ||
-      req.headers.get("host") ||
-      req.nextUrl.host
-    )
-      .split(",")[0]
-      ?.trim()
-      .toLowerCase();
-    return Boolean(targetHost && originHost === targetHost);
-  } catch {
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host.toLowerCase();
+      return Boolean(targetHost && originHost === targetHost);
+    } catch {
+      return false;
+    }
+  }
+
+  const fetchSite = req.headers.get("sec-fetch-site")?.toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
     return false;
   }
+
+  const referer = req.headers.get("referer");
+  if (referer) {
+    try {
+      const refHost = new URL(referer).host.toLowerCase();
+      return Boolean(targetHost && refHost === targetHost);
+    } catch {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 export default authMiddleware((req) => {

@@ -69,13 +69,19 @@ export function checkRateLimit(
 export async function getClientIp(): Promise<string> {
   try {
     const h = await headers();
+    const trusted =
+      h.get("x-vercel-forwarded-for") ||
+      h.get("cf-connecting-ip") ||
+      h.get("x-real-ip");
+    if (trusted) {
+      const first = trusted.split(",")[0]?.trim();
+      if (first) return first.slice(0, 64);
+    }
     const xff = h.get("x-forwarded-for");
     if (xff) {
       const first = xff.split(",")[0]?.trim();
       if (first) return first.slice(0, 64);
     }
-    const realIp = h.get("x-real-ip") || h.get("cf-connecting-ip");
-    if (realIp) return realIp.trim().slice(0, 64);
   } catch {
     // En contextos fuera de request HTTP
   }
